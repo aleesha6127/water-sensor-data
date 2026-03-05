@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Sensor Monitoring</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            /* Matches login page gradient */
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            padding-bottom: 2rem;
+        }
+
+        /* Container & Headers */
+        h1 {
+            font-weight: 700;
+            color: #2c3e50;
+            letter-spacing: -1px;
+        }
+
+        .header-container {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            margin-bottom: 2rem;
+        }
+
+        /* Sensor Cards (Glassy look) */
+        .card-sensor {
+            border: none;
+            border-radius: 20px;
+            background: #ffffff;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow: hidden;
+        }
+
+        .card-sensor:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-body {
+            padding: 2rem;
+        }
+
+        .card-title {
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #95a5a6;
+            margin-bottom: 1rem;
+        }
+
+        .display-4 {
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+            font-size: 3.5rem;
+        }
+
+        /* Status Indicators */
+        .status-normal {
+            color: #2ecc71;
+            font-weight: 700;
+        }
+
+        .status-alert {
+            color: #e74c3c;
+            font-weight: 700;
+            animation: pulse-red 2s infinite;
+        }
+
+        @keyframes pulse-red {
+            0% {
+                transform: scale(1);
+                text-shadow: 0 0 0 rgba(231, 76, 60, 0.4);
+            }
+
+            50% {
+                transform: scale(1.05);
+                text-shadow: 0 0 10px rgba(231, 76, 60, 0.7);
+            }
+
+            100% {
+                transform: scale(1);
+                text-shadow: 0 0 0 rgba(231, 76, 60, 0.4);
+            }
+        }
+
+        /* Slider Container */
+        .slider-container {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .slider-val {
+            font-weight: 700;
+            color: #0d6efd;
+            background: rgba(13, 110, 253, 0.1);
+            padding: 2px 8px;
+            border-radius: 5px;
+        }
+
+        /* === Custom Slider Styling (Windows 11 Style) - PRESERVED === */
+        input[type=range] {
+            -webkit-appearance: none !important;
+            appearance: none !important;
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            /* Slightly lighter gray */
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+            margin: 15px 0;
+            border: none;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none !important;
+            appearance: none !important;
+            width: 24px;
+            /* Even bigger */
+            height: 24px;
+            border-radius: 50%;
+            background: #3498db;
+            /* Brighter Blue */
+            border: 4px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            margin-top: -8px;
+            transition: transform 0.1s;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* Data Table */
+        .card-table {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: #34495e;
+            color: white;
+            font-weight: 700;
+            border: none;
+            padding: 1rem 1.5rem;
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: rgba(52, 152, 219, 0.05);
+        }
+
+        .table {
+            margin-bottom: 0;
+        }
+
+        .table th,
+        .table td {
+            padding: 1rem;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container mt-5">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center header-container">
+            <h1 class="mb-0">💧 Sensor Dashboard</h1>
+            <a href="/logout" class="btn btn-danger rounded-pill px-4 fw-bold">Logout</a>
+        </div>
+
+        <!-- Sensor Cards -->
+        <div class="row" id="sensor-cards">
+
+            <!-- pH Card -->
+            <div class="col-md-4 mb-4">
+                <div class="card card-sensor" id="card-ph">
+                    <div class="card-body text-center">
+                        <div class="card-title">pH Level</div>
+                        <h2 class="display-4" id="val-ph">--</h2>
+                        <p class="card-text" id="status-ph">Loading...</p>
+
+                        <div class="slider-container">
+                            <label for="range-ph" class="form-label text-muted small fw-bold">ALERT THRESHOLD: <span
+                                    id="thresh-ph" class="slider-val">8.0</span></label>
+                            <input type="range" id="range-ph" min="0" max="14" step="0.1" value="8.0"
+                                oninput="updateThreshold('ph', this.value)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Turbidity Card -->
+            <div class="col-md-4 mb-4">
+                <div class="card card-sensor" id="card-turbidity">
+                    <div class="card-body text-center">
+                        <div class="card-title">Turbidity</div>
+                        <h2 class="display-4" id="val-turbidity">--</h2>
+                        <p class="card-text" id="status-turbidity">Loading...</p>
+
+                        <div class="slider-container">
+                            <label for="range-turbidity" class="form-label text-muted small fw-bold">ALERT THRESHOLD:
+                                <span id="thresh-turbidity" class="slider-val">5.0</span></label>
+                            <input type="range" id="range-turbidity" min="0" max="100" step="1" value="5.0"
+                                oninput="updateThreshold('turbidity', this.value)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Temperature Card -->
+            <div class="col-md-4 mb-4">
+                <div class="card card-sensor" id="card-temperature">
+                    <div class="card-body text-center">
+                        <div class="card-title">Temperature</div>
+                        <h2 class="display-4" id="val-temperature">--</h2>
+                        <p class="card-text" id="status-temperature">Loading...</p>
+
+                        <div class="slider-container">
+                            <label for="range-temperature" class="form-label text-muted small fw-bold">ALERT THRESHOLD:
+                                <span id="thresh-temperature" class="slider-val">35.0</span></label>
+                            <input type="range" id="range-temperature" min="0" max="100" step="1" value="35.0"
+                                oninput="updateThreshold('temperature', this.value)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Data Table -->
+        <div class="card card-table mt-3">
+            <div class="card-header">
+                📊 Live Data Feed
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Sensor Name</th>
+                            <th>Current Value</th>
+                            <th>User Threshold</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sensor-table-body">
+                        <tr id="row-ph">
+                            <td class="ps-4 fw-bold">pH</td>
+                            <td id="table-val-ph">--</td>
+                            <td id="table-thresh-ph">8.0</td>
+                            <td id="table-status-ph">--</td>
+                        </tr>
+                        <tr id="row-turbidity">
+                            <td class="ps-4 fw-bold">Turbidity</td>
+                            <td id="table-val-turbidity">--</td>
+                            <td id="table-thresh-turbidity">5.0</td>
+                            <td id="table-status-turbidity">--</td>
+                        </tr>
+                        <tr id="row-temperature">
+                            <td class="ps-4 fw-bold">Temperature</td>
+                            <td id="table-val-temperature">--</td>
+                            <td id="table-thresh-temperature">35.0</td>
+                            <td id="table-status-temperature">--</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALERT MODAL -->
+    <div class="modal fade" id="alertModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-danger text-white border-0">
+                    <h5 class="modal-title fw-bold">⚠️ CRITICAL ALERT</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center p-4">
+                    <div class="mb-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="#dc3545"
+                            class="bi bi-exclamation-triangle-fill" viewBox="0 0 16 16">
+                            <path
+                                d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" />
+                        </svg>
+                    </div>
+                    <p class="fs-5 text-dark" id="alert-text">Warning Message</p>
+                </div>
+                <div class="modal-footer justify-content-center border-0 pb-4">
+                    <button type="button" class="btn btn-danger px-5 rounded-pill fw-bold"
+                        data-bs-dismiss="modal">ACKNOWLEDGE</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- App Logic -->
+    <script>
+        const sensors = ['ph', 'turbidity', 'temperature'];
+        let thresholds = { 'ph': 8.0, 'turbidity': 5.0, 'temperature': 35.0 };
+        let currentData = {};
+        let lastAlertTime = 0;
+        let alertModal = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            sensors.forEach(s => updateThreshold(s, thresholds[s]));
+            alertModal = new bootstrap.Modal(document.getElementById('alertModal'));
+        });
+
+        function updateThreshold(sensor, value) {
+            thresholds[sensor] = parseFloat(value);
+            document.getElementById(`thresh-${sensor}`).innerText = value;
+            document.getElementById(`table-thresh-${sensor}`).innerText = value;
+
+            const slider = document.getElementById(`range-${sensor}`);
+            const min = parseFloat(slider.min);
+            const max = parseFloat(slider.max);
+            let percentage = 0;
+            if (max > min) { percentage = ((parseFloat(value) - min) / (max - min)) * 100; }
+
+            // Updated Gradient for new Blue
+            slider.style.background = `linear-gradient(90deg, #3498db ${percentage}%, #e9ecef ${percentage}%)`;
+
+            refreshUI();
+        }
+
+        function refreshUI() {
+            let hasAlert = false;
+            let alertMessages = [];
+
+            sensors.forEach(sensor => {
+                const value = currentData[sensor] || 0;
+                const threshold = thresholds[sensor];
+
+                const isAlert = value > threshold;
+                const statusText = isAlert ? "CRITICAL" : "OPTIMAL"; // Updated words
+                const statusClass = isAlert ? "status-alert" : "status-normal";
+
+                // Card border effect for alert
+                const cardEl = document.getElementById(`card-${sensor}`);
+                if (isAlert) {
+                    cardEl.style.border = "2px solid #e74c3c";
+                    cardEl.style.boxShadow = "0 8px 30px rgba(231, 76, 60, 0.2)";
+                } else {
+                    cardEl.style.border = "none";
+                    cardEl.style.boxShadow = ""; // reset to css default
+                }
+
+                if (isAlert) {
+                    hasAlert = true;
+                    alertMessages.push(`${sensor.toUpperCase()} Level High (${value})`);
+                }
+
+                document.getElementById(`val-${sensor}`).innerText = value;
+                const statusEl = document.getElementById(`status-${sensor}`);
+                statusEl.innerText = statusText;
+                statusEl.className = "card-text " + statusClass;
+
+                document.getElementById(`table-val-${sensor}`).innerText = value;
+                document.getElementById(`table-status-${sensor}`).innerHTML = `<span class="${statusClass}">${statusText}</span>`;
+            });
+
+            const now = Date.now();
+            if (hasAlert && (now - lastAlertTime > 5000)) {
+                document.getElementById('alert-text').innerText = alertMessages.join("\n");
+                alertModal.show();
+                lastAlertTime = now;
+            }
+        }
+
+        async function fetchData() {
+            try {
+                const response = await fetch('/api/sensors');
+                if (response.ok) {
+                    currentData = await response.json();
+                    refreshUI();
+                } else {
+                    // Start redirect if auth fails (401/403 etc)
+                    if (response.redirected) {
+                        window.location.href = response.url;
+                    }
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        setInterval(fetchData, 2000);
+        fetchData();
+    </script>
+</body>
+
+</html>
